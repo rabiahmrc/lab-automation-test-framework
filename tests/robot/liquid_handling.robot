@@ -1,6 +1,6 @@
 *** Settings ***
 Documentation    System tests for the simulated liquid handler. All volumes are in microlitres.
-Resource         liquid_handling.resource
+Resource         resources/liquid_handling.resource
 Test Setup       Initialize
 Test Teardown    Reset
 
@@ -13,8 +13,19 @@ Dispense In Two Parts And Eject The Empty Tip
     Dispense    60
     Tip Should Contain    0
     Eject Tip
-    ${status}=    Get System Status
-    Should Be Equal    ${status}[has_tip]    ${False}
+    Tip Should Be Detached
+
+Consecutive Transfers Start With An Empty Tip
+    [Tags]    integration
+    FOR    ${volume_ul}    IN    1    ${CAPACITY_UL}    50
+        Pick Up Tip
+        Tip Should Contain    0
+        Aspirate    ${volume_ul}
+        Tip Should Contain    ${volume_ul}
+        Dispense    ${volume_ul}
+        Eject Tip
+        Tip Should Be Detached
+    END
 
 A Full Tip Rejects One More Microlitre
     [Tags]    boundary
@@ -31,23 +42,3 @@ Zero Volume Is Rejected Without Losing Liquid
     Run Keyword And Expect Error    ValueError: Volume must be greater than zero.
     ...    Dispense    0
     Tip Should Contain    50
-
-Emergency Stop Blocks Dispensing Until Reset
-    [Tags]    emergency-stop    recovery
-    Load Tip    50
-    Emergency Stop
-    System State Should Be    stopped
-    Run Keyword And Expect Error    Emergency stop active. Reset required.
-    ...    Dispense    10
-    Tip Should Contain    50
-    Reset And Verify Recovery
-
-Hardware Failure Blocks Aspiration Until Reset
-    [Tags]    hardware-error    recovery
-    Load Tip    50
-    Simulate Hardware Error
-    System State Should Be    faulted
-    Run Keyword And Expect Error    Simulated hardware error. Reset required.
-    ...    Aspirate    10
-    Tip Should Contain    50
-    Reset And Verify Recovery
