@@ -10,10 +10,8 @@ from lab_simulator import LiquidHandler
 class LiquidHandlerLibrary(LiquidHandler):
     """Expose the simulator's public methods on a fresh instance per test."""
 
-    def get_system_status(self) -> dict:
-        """Return a snapshot so tests can inspect state without changing the simulator."""
-        return {
-            "state": self.state,
-            "has_tip": self.has_tip,
-            "volume_ul": self.volume_ul,
-        }
+    def well_should_contain(self, well: str, expected_ul: int) -> None:
+        """Check the amount on the plate in either station or during transport."""
+        actual = self.wells[well]
+        if actual != expected_ul:
+            raise AssertionError(f"Well {well} contains {actual} µL, expected {expected_ul} µL.")

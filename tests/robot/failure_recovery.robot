@@ -1,7 +1,7 @@
 *** Settings ***
 Documentation    Verify when a command can be retried and when a reset is required.
 Resource         resources/liquid_handling.resource
-Test Setup       Initialize
+Test Setup       Initialize With Plate
 Test Teardown    Reset
 Test Tags        recovery
 
@@ -65,7 +65,7 @@ Reset And Verify Recovery
     System State Should Be    uninitialized
     Tip Should Be Detached
     Run Keyword And Expect Error    Initialize the system first.    Pick Up Tip
-    Initialize
+    Initialize With Plate
     System State Should Be    ready
     # A successful command confirms recovery beyond the state label.
     Load Tip    1

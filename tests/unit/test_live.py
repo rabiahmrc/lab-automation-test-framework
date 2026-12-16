@@ -9,13 +9,17 @@ from live import Session
 def session():
     live = Session()
     live.execute("Initialize", live.version)
+    live.execute("Pick Up Plate", live.version)
+    live.execute("Place Plate", live.version, station="deck")
     live.execute("Pick Up Tip", live.version)
     return live
 
 
 def test_preview_validates_without_transferring(session):
     before = session.snapshot()
-    assert session.execute("Aspirate", session.version, 50, preview=True) == before
+    preview = session.execute("Aspirate", session.version, 50, preview=True)
+    assert preview["planned"]["station"] == "source"
+    assert preview["station"] == "tip rack"
     with pytest.raises(ValueError, match="capacity"):
         session.execute("Aspirate", session.version, 201, preview=True)
     assert session.snapshot() == before
@@ -46,4 +50,27 @@ def test_reset_clears_vessel_counters(session):
     assert (result["drawn"], result["delivered"], result["volume_ul"]) == (100, 40, 60)
     reset = session.execute("Reset", session.version)
     assert reset["drawn"] == reset["delivered"] == reset["volume_ul"] == 0
-    assert reset["station"] == "Reset"
+    assert reset["plate_location"] == "plate station"
+    assert not any(reset["wells"].values())
+    assert reset["station"] == "home"
+
+
+def test_preview_and_cancel_manual_arm_move(session):
+    preview = session.execute("Move Arm", session.version, station="deck", preview=True)
+    assert preview["planned"]["arm_station"] == "deck"
+    assert preview["station"] == "tip rack"
+    session.execute("Emergency Stop", session.version)
+    with pytest.raises(RuntimeError, match="changed"):
+        session.execute("Move Arm", preview["version"], station="deck")
+    assert session.handler.station == "tip rack"
+
+
+def test_preview_does_not_fill_a_well(session):
+    session.execute("Aspirate", session.version, 50)
+    before = session.snapshot()
+    preview = session.execute("Dispense", session.version, 30, well="C", preview=True)
+    assert preview["planned"]["wells"]["C"] == 30
+    assert session.snapshot() == before
+    result = session.execute("Dispense", session.version, 30, well="C")
+    assert result["wells"]["C"] == 30
+    assert before["wells"]["C"] == 0
