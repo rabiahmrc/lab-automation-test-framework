@@ -1,0 +1,154 @@
+<style>
+.scene { background: #f6fafd; display: flex; flex-direction:column; justify-content: center }
+.metrics { display:flex; align-items:center; gap:14px; flex-wrap:wrap; justify-content:space-between; font-size:14px; font-variant-numeric:tabular-nums }
+.metrics strong { margin-left:6px; color:#122f43 }
+#state { text-transform:capitalize }
+#stage { width:100%; display:block }
+#stage text { text-anchor:middle; font-size:18px; font-weight:600; fill:#335367 }
+#stage .amount { font-size:16px; font-weight:500; fill:#007673 }
+@media (max-width:850px) { .metrics { font-size:13px; gap:6px } }
+</style>
+    <div class="scene">
+      <div class="metrics">
+        <span>System <strong id="state"></strong></span>
+        <span>Tip <strong id="tipState"></strong></span>
+        <span>Volume <strong id="volume"></strong></span>
+      </div>
+      <svg id="stage" viewBox="0 0 900 458" role="img" aria-label="Animated pipette moving between a tip rack, source, receiver and waste bin">
+        <defs>
+          <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <circle cx="10" cy="10" r="1" fill="#c6d9e6"/>
+          </pattern>
+          <linearGradient id="metal">
+            <stop stop-color="#98aec0"/><stop offset=".23" stop-color="#e6f0f7"/>
+            <stop offset=".52" stop-color="#f9fcff"/><stop offset="1" stop-color="#8299af"/>
+          </linearGradient>
+          <linearGradient id="rail" x2="0" y2="1">
+            <stop stop-color="#587388"/><stop offset="1" stop-color="#233d52"/>
+          </linearGradient>
+          <linearGradient id="glass">
+            <stop stop-color="#b2daed" stop-opacity=".5"/><stop offset=".25" stop-color="white" stop-opacity=".14"/>
+            <stop offset=".77" stop-color="#e4f6ff" stop-opacity=".12"/><stop offset="1" stop-color="#82adc6" stop-opacity=".55"/>
+          </linearGradient>
+          <linearGradient id="liquid" x2="0" y2="1">
+            <stop stop-color="#4adee0"/><stop offset="1" stop-color="#049cab"/>
+          </linearGradient>
+          <pattern id="ticks" width="20" height="14" patternUnits="userSpaceOnUse">
+            <path d="M1 0V7M11 0V4" stroke="#718fa5" stroke-width="2"/>
+          </pattern>
+          <g id="tip">
+            <path d="M-15 0H15L12 25 3 66H-3L-12 25Z" fill="#dcf1fa" stroke="#6b97b0" stroke-width="2"/>
+            <path d="M-9 10L-7 29-2 53" fill="none" stroke="white" stroke-width="3"/>
+            <rect x="-18" y="-3" width="36" height="10" rx="3" fill="#f3b84c" stroke="#b87720"/>
+          </g>
+          <clipPath id="insideTip"><path d="M-12 8H12L10 25 2 65H-2L-10 25Z"/></clipPath>
+          <g id="vessel">
+            <path d="M-58 292V358Q-58 370-46 370H46Q58 370 58 358V292" fill="url(#glass)" stroke="#66899f" stroke-width="2.5"/>
+            <path d="M-63 292H63" stroke="#7195ab" stroke-width="5" stroke-linecap="round"/>
+            <path d="M-48 303V355" stroke="white" stroke-width="5" opacity=".8" stroke-linecap="round"/>
+            <path d="M54 305H37M54 317H44M54 329H37M54 341H44M54 353H37" stroke="#3d677e" stroke-width="2"/>
+          </g>
+          <g id="screw"><circle r="5" fill="#9ab0be"/><path d="M-2 2L2 -2" stroke="#456076" stroke-width="2"/></g>
+        </defs>
+        <rect width="900" height="373" fill="url(#grid)"/>
+        <!-- The head and the carriage move independently along the two axes. -->
+        <rect x="34" y="25" width="832" height="55" rx="9" fill="#17344b" opacity=".1"/>
+        <rect x="34" y="21" width="832" height="54" rx="8" fill="url(#rail)"/>
+        <path d="M55 35H845M55 62H845" stroke="#9bb6cb" stroke-width="5"/>
+        <path d="M55 47H845" stroke="#152f43" stroke-width="9"/>
+        <rect x="65" y="78" width="770" height="12" fill="url(#ticks)"/>
+        <use href="#screw" x="48" y="47"/><use href="#screw" x="852" y="47"/>
+        <rect x="26" y="372" width="848" height="16" rx="5" fill="url(#rail)"/>
+        <path d="M34 373H866" stroke="#a9bfce" stroke-width="4"/>
+        <g transform="translate(130 298)">
+          <use href="#tip" x="-60"/><use href="#tip" x="-30"/><use href="#tip" id="spare"/>
+          <use href="#tip" x="30"/><use href="#tip" x="60"/>
+          <rect x="-84" y="14" width="168" height="60" rx="7" fill="#7595ae"/>
+          <rect x="-89" y="9" width="178" height="14" rx="4" fill="#34556e"/>
+          <path d="M-62 32V62M-31 32V62M0 32V62M31 32V62M62 32V62" stroke="#c1d9e9" stroke-width="16" stroke-linecap="round"/>
+        </g>
+        <rect id="supply" x="295" width="110" rx="5" fill="url(#liquid)"/>
+        <rect id="received" x="495" width="110" rx="5" fill="url(#liquid)"/>
+        <path id="stream" stroke="#029fb0" stroke-width="4" stroke-linecap="round"/>
+        <g id="carriage">
+          <rect x="-14" y="55" width="28" height="135" fill="url(#metal)" id="lift"/>
+          <g id="head">
+            <rect x="-35" y="82" width="70" height="86" rx="11" fill="url(#metal)" stroke="#708ba0" stroke-width="2"/>
+            <rect x="-24" y="94" width="48" height="47" rx="7" fill="#234054"/>
+            <circle id="lamp" cy="109" r="6" fill="#54e3bf"/>
+            <path d="M-13 124H13M-13 130H13" stroke="#7993a6" stroke-width="3"/>
+            <path d="M-22 167H22L17 184H-17Z" fill="#436077"/>
+            <rect x="-12" y="184" width="24" height="20" fill="url(#metal)" stroke="#607e94"/>
+            <path d="M-32 154H32" stroke="#058d8e" stroke-width="8"/>
+            <g id="mounted" transform="translate(0 203)">
+              <use href="#tip"/>
+              <g clip-path="url(#insideTip)"><rect id="inTip" x="-15" width="30" height="64" fill="url(#liquid)"/></g>
+            </g>
+          </g>
+          <rect x="-53" y="11" width="106" height="75" rx="10" fill="url(#rail)" stroke="#213e57" stroke-width="2"/>
+          <rect x="-36" y="24" width="72" height="46" rx="6" fill="#172f45"/>
+          <path d="M-22 37H22M-22 47H22M-22 57H22" stroke="#46657d" stroke-width="4"/>
+          <use href="#screw" x="-44" y="23"/><use href="#screw" x="44" y="73"/>
+        </g>
+        <use href="#vessel" x="350"/><use href="#vessel" x="550"/>
+        <use id="falling" href="#tip" x="770" visibility="hidden"/>
+        <g transform="translate(770 300)">
+          <path d="M-63 0H63L54 72H-54Z" fill="url(#rail)"/>
+          <rect x="-70" y="-5" width="140" height="13" rx="4" fill="#708ea5"/>
+          <path d="M-15 22H15L12 54H-12Z M-19 18H19 M-6 13H6 M-5 29V46 M5 29V46" stroke="#c7dce8" stroke-width="3" fill="none"/>
+        </g>
+        <text x="130" y="416">Tip rack</text>
+        <text x="350" y="416">Source</text>
+        <text x="550" y="416">Receiver</text>
+        <text x="770" y="416">Tip waste</text>
+        <text id="drawnLabel" x="350" y="440" class="amount"/>
+        <text id="deliveredLabel" x="550" y="440" class="amount"/>
+      </svg>
+    </div>
+<script>
+const byId = id => document.getElementById(id);
+const stations = {'Pick Up Tip':130, Aspirate:350, Dispense:550, 'Eject Tip':770, Reset:230};
+const clamp = value => Math.max(0, Math.min(1, value));
+function smooth(value) {
+  const x = clamp(value);
+  return x*x*(3-2*x);
+}
+
+function level(id, height) {
+  byId(id).setAttribute('height',height);
+  byId(id).setAttribute('y',368-height);
+}
+
+function drawScene(before, step, t, total) {
+  const command = step.error ? '' : step.command;
+  const x = before.x + (step.x-before.x)*smooth(t/.35);
+  const depth = {'Pick Up Tip':95, Aspirate:86, Dispense:33, 'Eject Tip':18}[command] || 0;
+  const y = step.frozenY ?? depth*(smooth((t-.35)/.19) - smooth((t-.81)/.19));
+  const progress = smooth((t-.54)/.25);
+  const current = progress >= .5 ? step : before;
+  const blend = key => before[key]+(step[key]-before[key])*progress;
+  const drawn = blend('drawn'), delivered = blend('delivered');
+  const volume = Math.round(blend('volume_ul'));
+  byId('carriage').setAttribute('transform','translate('+x+' 0)');
+  byId('head').setAttribute('transform','translate(0 '+y+')');
+  byId('lift').setAttribute('height',55+y);
+  byId('mounted').setAttribute('visibility',current.has_tip ? 'visible':'hidden');
+  // The tip drops behind the rim of the waste bin after it detaches.
+  const drop = clamp((t-.665)/.18);
+  byId('falling').setAttribute('visibility',command==='Eject Tip' && drop>0 && drop<1 ? 'visible':'hidden');
+  byId('falling').setAttribute('y',221+84*drop*drop);
+  byId('inTip').setAttribute('y',66-58*Math.sqrt(volume/step.capacity));
+  byId('spare').setAttribute('visibility', current.has_tip ? 'hidden':'visible');
+  level('supply',65-45*drawn/total);
+  level('received',65*delivered/total);
+  const flowing = command==='Dispense' && progress>0 && progress<1;
+  byId('stream').setAttribute('d',flowing ? 'M550 301V'+(368-65*delivered/total):'');
+  byId('drawnLabel').textContent = Math.round(drawn)+' µL drawn';
+  byId('deliveredLabel').textContent = Math.round(delivered)+' µL received';
+  byId('state').textContent = current.state;
+  byId('tipState').textContent = current.has_tip ? 'Attached':'Detached';
+  byId('volume').textContent = volume+' / '+step.capacity+' µL';
+  byId('lamp').setAttribute('fill', current.state==='ready' ? '#54e3bf' : current.state==='uninitialized' ? '#b1c8d8':'#ff845f');
+  return {x, y};
+}
+</script>

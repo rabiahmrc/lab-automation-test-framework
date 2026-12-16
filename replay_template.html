@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liquid handler · Test replay</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #f3f6f9; color: #172f42; font: 15px system-ui, sans-serif }
+main { max-width: 1220px; margin: 5vh auto; padding: 0 3vw }
+header, .bar, .controls, .heading, .row { display: flex; align-items: center; gap: 14px }
+header { margin-bottom: 26px }
+h1 { margin: 0; font-size: 24px; letter-spacing: -.8px }
+h1 span { font-weight: 400; color: #607789 }
+small, .muted { color: #536e80 }
+.brand { background: #007d7a; color: white; border-radius: 12px; padding: 7px }
+header small { margin-left:auto }
+.panel { background: white; border: 1px solid #d6e0e7; border-radius: 18px; overflow:hidden; box-shadow:0 6px 24px #19344a08 }
+.bar, .heading, .metrics, .controls { padding: 16px 21px }
+.bar { border-bottom: 1px solid #dce5eb }
+label, .heading { font-size: 12px; font-weight: 650; color:#4e687b; letter-spacing:1.2px; text-transform: uppercase }
+button,select,input { font: inherit; color: inherit; cursor: pointer; min-width:0 }
+select { background: white; border:1px solid #cad7df; border-radius:8px; padding:9px; font-weight:550; text-overflow: ellipsis }
+#scenario { flex: 1 }
+.badge { padding: 5px 10px; border-radius: 6px; background:#dbf5e9; font-size:12px; color:#036445; font-weight:700 }
+.bad { background: #ffe6e0; color: #a1331b }
+.workspace { display: grid; grid-template-columns: minmax(0,1fr) 285px }
+aside { min-width:0; border-left:1px solid #dce5eb; display:flex; flex-direction:column }
+.heading { justify-content:space-between }
+#steps { height:0; flex:1; overflow:auto; padding:0 10px 12px; scrollbar-width:thin }
+button { border:0; background:none; padding:9px; border-radius:8px }
+button:hover { background:#ebf1f5 }
+button:disabled { opacity:.35; cursor:default }
+.row { width:100%; text-align:left; font-size:14px; gap:10px; margin:2px 0; min-height:45px }
+.row small { font:12px ui-monospace,monospace }
+.row span { margin-left:auto; font-size:12px; white-space:nowrap; color:#526a7c }
+.row[aria-current] { background:#d8f3f1; font-weight:650; color:#00655f }
+.row.rejected { color:#b4432b }
+.row.rejected[aria-current] { background:#fff0eb }
+#note { min-height:50px; border-top:1px solid #dce5eb; padding:14px 21px; font-size:14px; line-height:1.5 }
+.controls { gap:8px; border-top:1px solid #dce5eb }
+.controls button { display:flex; justify-content:center; align-items:center; gap:7px; height:40px }
+#play { background:#007b78; color:white; min-width:103px; font-weight:600 }
+#play:hover { background:#006360 }
+#timeline { accent-color:#007b78; flex:1; margin:0 8px }
+footer { font-size:13px; color:#536e80; padding:14px 2px }
+@media (min-width:851px) and (max-height:820px) {
+  main { margin:12px auto }
+  header { margin-bottom:12px }
+  .bar, .controls, .metrics { padding-block:9px }
+  #stage { max-height:calc(100vh - 300px); min-height:310px }
+}
+@media (max-width:850px) {
+  main { margin:18px auto }
+  .workspace { grid-template-columns:100% }
+  aside { border:0; border-top:1px solid #dce5eb }
+  #steps { height:160px; flex:none }
+  .metrics,.controls,.bar,.heading { padding:10px 12px }
+  header small,.bar label { display:none }
+  h1 { font-size:20px }
+  .controls { gap:3px; flex-wrap:wrap }
+  #timeline { order:-1; flex-basis:100%; margin:8px 0 }
+  #speed { margin-left:auto }
+  #scenario { font-size:14px }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <svg class="brand" width="40" height="40" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M2 4H24M3 9H8V15L5.5 22 3 15ZM11 9H16V15L13.5 22 11 15ZM19 9H24V15L21.5 22 19 15Z"/>
+  </svg>
+  <h1>Liquid handler <span>/ Test replay</span></h1>
+  <small>Robot Framework</small>
+</header>
+<section class="panel">
+  <div class="bar">
+    <label for="scenario">Scenario</label>
+    <select id="scenario"></select>
+    <span id="result" class="badge"></span>
+  </div>
+  <div class="workspace">
+    <!--SCENE-->
+    <aside>
+      <div class="heading">Commands <span id="count"></span></div>
+      <div id="steps"></div>
+    </aside>
+  </div>
+  <div id="note" role="status"></div>
+  <div class="controls">
+    <button id="restart" title="Restart" aria-label="Restart"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10a9 9 0 1 1 2 8M3 3v7h7"/></svg></button>
+    <button id="previous" title="Previous command" aria-label="Previous command">|◀︎</button>
+    <button id="play">▶︎ Play</button>
+    <button id="next" title="Next command" aria-label="Next command">▶︎|</button>
+    <input id="timeline" type="range" min="0" step="any" value="0" aria-label="Replay position">
+    <select id="speed" aria-label="Playback speed">
+      <option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+    </select>
+  </div>
+</section>
+<footer>Recorded simulator states · Motion, timing and vessel levels are illustrative. A rejected command can be an expected part of a passing test.</footer>
+</main>
+<script type="application/json" id="runs"><!--RUNS--></script>
+<script>
+const runs = JSON.parse(byId('runs').textContent);
+const scenario = byId('scenario'), timeline = byId('timeline'), steps = byId('steps');
+const start = {x:230, state:'uninitialized', has_tip:false, volume_ul:0, drawn:0, delivered:0};
+let frames, position, total, playing = false, previousTime, selected, animation;
+function loadRun() {
+  const run = runs[scenario.selectedIndex];
+  byId('result').textContent = run.status;
+  byId('result').classList.toggle('bad', run.status !== 'PASS');
+  frames = [];
+  steps.replaceChildren();
+  selected = -1;
+  let before = start;
+  // Only successful transfers affect vessel levels. Reset discards any residual tip contents.
+  for (const step of run.steps) {
+    const delta = step.volume_ul - before.volume_ul;
+    const moved = !step.error && ['Aspirate','Dispense'].includes(step.command) ? delta : 0;
+    const x = step.error ? before.x : stations[step.command] ?? before.x;
+    const frame = {
+      ...step, x, before,
+      drawn: before.drawn + Math.max(0,moved),
+      delivered: before.delivered + Math.max(0,-moved),
+      duration: step.error ? 2100 : step.command in stations ? 2800 : 1350
+    };
+    const index = frames.length;
+    frames.push(frame);
+    before = frame;
+    const row = document.createElement('button');
+    row.className = step.error ? 'row rejected' : 'row';
+    const number = document.createElement('small'), detail = document.createElement('span');
+    number.textContent = String(index+1).padStart(2,'0');
+    detail.textContent = step.error ? 'Rejected' : moved ? Math.abs(moved)+' µL' : '';
+    row.append(number,step.command,detail);
+    row.onclick = () => seek(index+1);
+    steps.append(row);
+  }
+  total = Math.max(before.drawn, before.delivered, frames[0].capacity);
+  timeline.max = frames.length;
+  seek(0);
+}
+
+// Each command has a travel, descent, action and lift phase. Seek uses the same path.
+function draw() {
+  const index = Math.max(0, Math.ceil(position)-1);
+  const step = frames[index], t = position-index;
+  drawScene(step.before, step, t, total);
+  timeline.value = position;
+  byId('previous').disabled = position===0;
+  byId('next').disabled = position===frames.length;
+  if (selected !== index) {
+    steps.children[selected]?.removeAttribute('aria-current');
+    const row = steps.children[index];
+    row.setAttribute('aria-current','step');
+    steps.scrollTop = row.offsetTop-steps.firstElementChild.offsetTop-steps.clientHeight/2+row.offsetHeight/2;
+    byId('count').textContent = (index+1)+' / '+frames.length;
+    byId('note').classList.toggle('bad',!!step.error);
+    selected = index;
+  }
+  const note = step.error ? step.command+' rejected · '+step.error :
+    t<1 ? step.command+' · '+(t===0 ? 'Press Play to start' : 'In progress') :
+    step.command+' complete · '+step.state+' · '+step.volume_ul+' µL in tip';
+  if (byId('note').textContent !== note) byId('note').textContent = note;
+}
+
+function setPlaying(value) {
+  playing = value;
+  byId('play').textContent = playing ? 'Ⅱ Pause' : position===frames.length ? '↻ Replay' : '▶︎ Play';
+  previousTime = performance.now();
+  cancelAnimationFrame(animation);
+  if (playing) animation = requestAnimationFrame(tick);
+}
+
+function seek(value) {
+  position = Math.max(0,Math.min(frames.length,value));
+  setPlaying(false);
+  draw();
+}
+
+function tick(now) {
+  if (playing) {
+    const dt = Math.max(0,Math.min(100,now-previousTime));
+    previousTime = now;
+    position += dt*Number(byId('speed').value)/frames[Math.floor(position)].duration;
+    if (position>=frames.length) seek(frames.length);
+    else draw();
+  }
+  if (playing) animation = requestAnimationFrame(tick);
+}
+
+byId('play').onclick = () => {
+  if (position===frames.length) seek(0);
+  setPlaying(!playing);
+};
+byId('restart').onclick = () => seek(0);
+byId('previous').onclick = () => seek(Math.ceil(position)-1);
+byId('next').onclick = () => seek(Math.floor(position)+1);
+timeline.oninput = () => seek(Number(timeline.value));
+for (const run of runs) scenario.add(new Option(run.name));
+scenario.selectedIndex = Math.max(0,runs.findIndex(run=>run.smoke));
+scenario.onchange = loadRun;
+loadRun();
+</script>
+</body>
+</html>
