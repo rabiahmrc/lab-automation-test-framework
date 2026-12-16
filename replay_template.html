@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Liquid handler · Test replay</title>
+<title>Lab workcell · Test replay</title>
 <style>
 * { box-sizing: border-box }
 body { margin: 0; background: #f3f6f9; color: #172f42; font: 15px system-ui, sans-serif }
@@ -71,7 +71,7 @@ footer { font-size:13px; color:#536e80; padding:14px 2px }
   <svg class="brand" width="40" height="40" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2">
     <path d="M2 4H24M3 9H8V15L5.5 22 3 15ZM11 9H16V15L13.5 22 11 15ZM19 9H24V15L21.5 22 19 15Z"/>
   </svg>
-  <h1>Liquid handler <span>/ Test replay</span></h1>
+  <h1>Lab workcell <span>/ Test replay</span></h1>
   <small>Robot Framework</small>
 </header>
 <section class="panel">
@@ -105,7 +105,7 @@ footer { font-size:13px; color:#536e80; padding:14px 2px }
 <script>
 const runs = JSON.parse(byId('runs').textContent);
 const scenario = byId('scenario'), timeline = byId('timeline'), steps = byId('steps');
-const start = {x:230, state:'uninitialized', has_tip:false, volume_ul:0, drawn:0, delivered:0};
+const start = {station:'home', arm_station:'home', plate_location:'plate station', wells:{A:0,B:0,C:0,D:0}, state:'uninitialized', has_tip:false, volume_ul:0, drawn:0, delivered:0};
 let frames, position, total, playing = false, previousTime, selected, animation;
 function loadRun() {
   const run = runs[scenario.selectedIndex];
@@ -119,12 +119,11 @@ function loadRun() {
   for (const step of run.steps) {
     const delta = step.volume_ul - before.volume_ul;
     const moved = !step.error && ['Aspirate','Dispense'].includes(step.command) ? delta : 0;
-    const x = step.error ? before.x : stations[step.command] ?? before.x;
     const frame = {
-      ...step, x, before,
-      drawn: before.drawn + Math.max(0,moved),
-      delivered: before.delivered + Math.max(0,-moved),
-      duration: step.error ? 2100 : step.command in stations ? 2800 : 1350
+      ...step, before,
+      drawn: step.command==='Reset' ? 0 : before.drawn + Math.max(0,moved),
+      delivered: step.command==='Reset' ? 0 : before.delivered + Math.max(0,-moved),
+      duration: step.error ? 2100 : movingCommands.includes(step.command) ? 2200 : 1350
     };
     const index = frames.length;
     frames.push(frame);
@@ -133,12 +132,15 @@ function loadRun() {
     row.className = step.error ? 'row rejected' : 'row';
     const number = document.createElement('small'), detail = document.createElement('span');
     number.textContent = String(index+1).padStart(2,'0');
-    detail.textContent = step.error ? 'Rejected' : moved ? Math.abs(moved)+' µL' : '';
+    detail.textContent = step.error ? 'Rejected' :
+      step.command==='Dispense' ? -moved+' µL → '+step.last_well :
+      moved ? moved+' µL' : step.command==='Place Plate' ? step.plate_location :
+      armCommands.includes(step.command) ? step.arm_station : '';
     row.append(number,step.command,detail);
     row.onclick = () => seek(index+1);
     steps.append(row);
   }
-  total = Math.max(before.drawn, before.delivered, frames[0].capacity);
+  total = Math.max(frames[0].capacity,...frames.map(frame=>frame.drawn));
   timeline.max = frames.length;
   seek(0);
 }
@@ -200,7 +202,7 @@ byId('previous').onclick = () => seek(Math.ceil(position)-1);
 byId('next').onclick = () => seek(Math.floor(position)+1);
 timeline.oninput = () => seek(Number(timeline.value));
 for (const run of runs) scenario.add(new Option(run.name));
-scenario.selectedIndex = Math.max(0,runs.findIndex(run=>run.smoke));
+scenario.selectedIndex = Math.max(0,runs.findIndex(run=>run.demo));
 scenario.onchange = loadRun;
 loadRun();
 </script>

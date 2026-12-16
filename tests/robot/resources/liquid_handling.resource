@@ -5,6 +5,21 @@ Library    ../../../liquid_handler_library.py    ${CAPACITY_UL}
 ${CAPACITY_UL}    200
 
 *** Keywords ***
+Initialize With Plate
+    Initialize
+    Pick Up Plate
+    Place Plate    deck
+
+Plate Should Be At
+    [Arguments]    ${location}
+    ${status}=    Get System Status
+    Should Be Equal    ${status}[plate_location]    ${location}
+
+Arm Should Be At
+    [Arguments]    ${station}
+    ${status}=    Get System Status
+    Should Be Equal    ${status}[arm_station]    ${station}
+
 Load Tip
     [Arguments]    ${volume_ul}
     Pick Up Tip

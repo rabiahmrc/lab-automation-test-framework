@@ -11,6 +11,9 @@ from lab_simulator import LiquidHandler
 
 COMMANDS = {
     "Initialize": LiquidHandler.initialize,
+    "Move Arm": LiquidHandler.move_arm,
+    "Pick Up Plate": LiquidHandler.pick_up_plate,
+    "Place Plate": LiquidHandler.place_plate,
     "Pick Up Tip": LiquidHandler.pick_up_tip,
     "Aspirate": LiquidHandler.aspirate,
     "Dispense": LiquidHandler.dispense,
@@ -27,17 +30,16 @@ class Session:
     def __init__(self):
         self.handler = LiquidHandler()
         self.drawn = self.delivered = self.version = 0
-        self.station = "Reset"
 
     def snapshot(self) -> dict:
         return {
-            "state": self.handler.state, "has_tip": self.handler.has_tip,
-            "volume_ul": self.handler.volume_ul, "capacity": self.handler.capacity_ul,
+            **self.handler.get_system_status(), "capacity": self.handler.capacity_ul,
             "drawn": self.drawn, "delivered": self.delivered,
-            "station": self.station, "version": self.version,
+            "version": self.version,
         }
 
-    def execute(self, command: str, version: int, volume=None, preview=False) -> dict:
+    def execute(self, command: str, version: int, volume=None, preview=False,
+                station=None, well="A") -> dict:
         if command not in COMMANDS:
             raise ValueError("Unknown command.")
         if version != self.version and command != "Emergency Stop":
@@ -45,12 +47,16 @@ class Session:
 
         # Validate before animating. Only the second request commits the operation.
         handler = copy(self.handler) if preview else self.handler
-        if command in ("Aspirate", "Dispense"):
-            COMMANDS[command](handler, volume)
+        if command == "Aspirate":
+            handler.aspirate(volume)
+        elif command == "Dispense":
+            handler.dispense(volume, well)
+        elif command in ("Move Arm", "Place Plate"):
+            COMMANDS[command](handler, station)
         else:
             COMMANDS[command](handler)
         if preview:
-            return self.snapshot()
+            return {**self.snapshot(), "planned": handler.get_system_status()}
 
         if command == "Aspirate":
             self.drawn += volume
@@ -58,8 +64,6 @@ class Session:
             self.delivered += volume
         elif command == "Reset":
             self.drawn = self.delivered = 0
-        if command in ("Pick Up Tip", "Aspirate", "Dispense", "Eject Tip", "Reset"):
-            self.station = command
         self.version += 1
         return self.snapshot()
 
@@ -104,8 +108,9 @@ class LiveHandler(BaseHTTPRequestHandler):
         with lock:
             try:
                 state = session.execute(
-                    data["command"], data.get("version"),
-                    data.get("volume"), data.get("preview") is True,
+                    data["command"], data.get("version"), volume=data.get("volume"),
+                    preview=data.get("preview") is True, station=data.get("station"),
+                    well=data.get("well", "A"),
                 )
             except (ValueError, TypeError, RuntimeError) as error:
                 state = {**session.snapshot(), "error": str(error)}

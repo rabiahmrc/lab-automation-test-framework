@@ -14,10 +14,10 @@ class ReplayRecorder(ListenerV3):
         self.runs = []
 
     def start_test(self, data, result):
-        self.runs.append({"name": data.name, "smoke": "smoke" in data.tags, "steps": []})
+        self.runs.append({"name": data.name, "demo": "workcell-demo" in data.tags, "steps": []})
 
     def end_library_keyword(self, data, implementation, result):
-        if result.owner != "liquid_handler_library" or result.name == "Get System Status":
+        if result.owner != "liquid_handler_library" or result.name in ("Get System Status", "Well Should Contain"):
             return
         # Keep explicit resets in the test, but leave the last frame visible after teardown.
         if result.type == "TEARDOWN" or result.status not in ("PASS", "FAIL"):
