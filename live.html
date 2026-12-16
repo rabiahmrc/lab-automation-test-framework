@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab workcell · Live simulator</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing:border-box }
+body { margin:0; color:#163147; background:#f1f5f8; font:15px system-ui,sans-serif }
+main { width:min(1160px,94%); margin:clamp(14px,4vh,44px) auto }
+header, .title, .logTitle, .status, .field { display:flex; align-items:center; gap:12px }
+header, .logTitle { justify-content:space-between }
+header { margin-bottom:22px }
+h1,h2 { margin:0 }
+h1 { font-size:clamp(18px,2.4vw,25px); letter-spacing:-.7px }
+h1 span { color:#597083; font-weight:400 }
+h2 { font-size:17px }
+.brand { background:#007875; border-radius:11px; padding:7px; color:white }
+.panel { background:white; border:1px solid #d5e0e7; border-radius:18px; box-shadow:0 6px 24px #15354e08; overflow:hidden }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr) 320px }
+.view { min-width:0; display:flex; flex-direction:column; background:#f6fafd }
+.view .scene { flex:1; justify-content:space-between }
+.metrics { padding:18px 22px; background:white; border-bottom:1px solid #dce5eb }
+#stage { margin:auto 0 }
+#connection { color:#117061; border:1px solid #b2d8d1; background:#e2f5f0; border-radius:20px; font-size:13px; font-weight:600; padding:6px 12px }
+#connection::before { content:""; display:inline-block; background:currentColor; width:8px; height:8px; border-radius:50%; margin-right:7px }
+#connection.offline { color:#944520; background:#fff0df; border-color:#f7d8b7 }
+.status { padding:15px 20px; background:#e3f5f2; border-top:1px solid #cce6e4; color:#095f5d; min-height:56px; line-height:1.5; font-size:14px }
+.status[data-tone="error"] { color:#962e20; background:#fff0eb; border-color:#f5d4cb }
+.status[data-tone="busy"] { color:#28558c; background:#e9f2ff; border-color:#dbe5f1 }
+aside { padding:21px; border-left:1px solid #dce5eb }
+.actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px }
+button,input,select { font:inherit; border:1px solid #c4d2dd; border-radius:9px; color:inherit; background:white; min-width:0 }
+select { flex:1; padding:10px 6px; font-size:14px }
+.transfer { display:grid; grid-template-columns:1fr 86px; gap:10px; margin-top:12px }
+.transfer .field { margin:5px 0 0 }
+.transfer select { width:100%; margin-top:5px }
+.transfer input { min-width:50px }
+#demo { display:flex; align-items:center; justify-content:center; gap:8px }
+#demo svg { fill:currentColor }
+aside .actions:first-child { margin-top:0 }
+.actions.safety { margin-top:14px }
+
+button { padding:9px 6px; cursor:pointer; font-size:14px; font-weight:600 }
+button:hover:enabled { background:#edf6f9; border-color:#80adb4 }
+button:focus-visible,input:focus-visible { outline:3px solid #70bdf4; outline-offset:2px }
+button:disabled { opacity:.42; cursor:default }
+.primary { background:#007b78; border-color:#007b78; color:white }
+.primary:hover:enabled { background:#05605e }
+.full { grid-column:1 / -1 }
+.section { border-top:1px solid #e0e8ed; margin-top:16px; padding-top:14px }
+label { font-weight:600; font-size:14px }
+.field { margin-top:8px; gap:8px }
+input { font-size:18px; width:100%; padding:8px 11px; font-variant-numeric:tabular-nums }
+.field button { padding:10px 12px }
+#fault { background:#fff8e9; color:#85500f; border-color:#eece98 }
+#stop { display:flex; justify-content:center; align-items:center; gap:8px; color:white; background:#b72f37; border-color:#b72f37 }
+#stop:hover:enabled { background:#96202c }
+#fault:hover:enabled { background:#ffedc8 }
+#fault:disabled,#stop:disabled { opacity:.55 }
+.log { margin-top:18px }
+.logTitle { padding:12px 20px; border-bottom:1px solid #dde6ec }
+#clear { padding:5px 10px; font-weight:500; font-size:13px }
+#history { max-height:172px; overflow:auto }
+.entry { display:grid; grid-template-columns:80px minmax(140px,1fr) 2fr; padding:10px 20px; gap:16px; font-size:14px; align-items:baseline }
+.entry + .entry { border-top:1px solid #edf1f4 }
+.entry time, footer, #empty { color:#536d80; font-size:13px }
+.entry time { font-variant-numeric:tabular-nums }
+.entry b { font-weight:600 }
+.entry[data-tone="error"] { color:#9b3628 }
+#empty { margin:0; padding:14px 20px }
+footer { line-height:1.5; margin:14px 0 }
+@media (min-width:881px) and (max-height:880px) {
+  main { margin-top:12px }
+  header { margin-bottom:12px }
+  .metrics { padding-block:12px }
+  .view #stage { max-height:max(340px,calc(100vh - 185px)) }
+  aside { padding:16px 21px }
+  .actions { margin-top:9px; gap:8px }
+  .section { margin-top:14px; padding-top:12px }
+}
+@media (max-width:880px) {
+  main { margin:12px auto }
+  header { margin-bottom:12px }
+  .workspace { grid-template-columns:100% }
+  aside { border:0; padding:14px 16px; display:grid; grid-template-columns:1fr 1fr; gap:12px }
+  aside h2 { font-size:15px; margin-bottom:8px }
+  .system,.safety { grid-column:1/-1 }
+  .system .actions { grid-template-columns:1.5fr 1fr 1fr }
+  #demo { grid-column:auto }
+  .actions.safety { margin-top:0 }
+  .actions { margin:0; gap:8px }
+  .section { margin:0; border:0; padding:0 }
+  .safety button { grid-column:auto }
+  aside .transfer { margin-bottom:8px }
+  .metrics,.status { padding:10px 14px }
+  .status { min-height:44px }
+  #stage { max-height:38vh }
+  .field { margin:4px 0 8px }
+  .entry { gap:8px; padding:10px 12px; grid-template-columns:64px 1fr 1.5fr; font-size:13px }
+}
+@media (max-width:550px) {
+  .title { gap:7px }
+  .brand { width:32px; height:32px }
+  #connection { font-size:0; padding:6px }
+  #connection::before { margin:0 }
+  aside { grid-template-columns:1fr }
+  .system .actions { grid-template-columns:1.3fr 1fr 1fr }
+  .system #demo { gap:3px }
+  .arm .field { margin:8px 0 0 }
+  aside .actions.safety { margin:0 }
+  button { padding:9px 3px; font-size:13px }
+  .entry { grid-template-columns:63px 1fr }
+  .entry span { grid-column:2 }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="title">
+    <svg class="brand" width="40" height="40" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M2 4H24M3 9H8V15L5.5 22 3 15ZM11 9H16V15L13.5 22 11 15ZM19 9H24V15L21.5 22 19 15Z"/>
+    </svg>
+    <h1>Lab workcell <span>/ Live simulator</span></h1>
+  </div>
+  <div id="connection">Connecting</div>
+</header>
+<section class="workspace panel">
+  <div class="view">
+    <!--SCENE-->
+    <div class="status" id="message" role="status">Connecting to the simulator…</div>
+  </div>
+  <aside>
+    <div class="system">
+      <div class="actions">
+        <button id="demo" class="primary full">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1L13 7 2 13Z"/></svg>
+          Run demo
+        </button>
+        <button data-command="Initialize">Initialize</button>
+        <button data-command="Reset">Reset</button>
+      </div>
+    </div>
+    <div class="section arm">
+      <h2>Robotic arm</h2>
+      <div class="actions">
+        <button id="load">Load plate</button>
+        <button id="unload">Return plate</button>
+      </div>
+      <div class="field">
+        <select id="station" aria-label="Arm destination">
+          <option value="plate station">Plate station</option>
+          <option value="deck">Deck</option>
+          <option value="home">Home</option>
+        </select>
+        <button data-command="Move Arm">Move arm</button>
+      </div>
+    </div>
+    <div class="section">
+      <h2>Liquid handler</h2>
+      <div class="actions">
+        <button data-command="Pick Up Tip">Pick up tip</button>
+        <button data-command="Eject Tip">Eject tip</button>
+      </div>
+      <div class="transfer">
+        <div>
+          <label for="amount">Volume (µL)</label>
+          <div class="field">
+            <input id="amount" type="number" min="1" step="1" value="50" required>
+            <button id="all" title="Use the entire volume in the tip">All</button>
+          </div>
+        </div>
+        <div>
+          <label for="well">Well</label>
+          <select id="well"><option>A</option><option>B</option><option>C</option><option>D</option></select>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" data-command="Aspirate">Aspirate</button>
+        <button class="primary" data-command="Dispense">Dispense</button>
+      </div>
+    </div>
+    <div class="section safety actions">
+        <button id="fault" data-command="Simulate Hardware Error">Simulate fault</button>
+        <button id="stop" aria-label="Emergency stop" data-command="Emergency Stop">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2" fill="currentColor"/></svg>
+          Stop
+        </button>
+    </div>
+  </aside>
+</section>
+<section class="panel log">
+  <div class="logTitle"><h2>Command history</h2><button id="clear">Clear history</button></div>
+  <p id="empty">Commands and their results will appear here.</p>
+  <div id="history"></div>
+</section>
+<footer>Local simulation only. Motion and vessel levels are illustrative. Reset clears the tip and all four wells, and returns the plate to its station.</footer>
+</main>
+<script>
+const buttons = document.querySelectorAll('[data-command]');
+const amount = byId('amount');
+const station = byId('station');
+const well = byId('well');
+let state, motion = 0, pose;
+function message(text, tone='') {
+  byId('message').dataset.tone = tone;
+  byId('message').textContent = text;
+}
+
+function controls(busy) {
+  const ready = state?.state === 'ready';
+  for (const button of buttons) {
+    switch (button.dataset.command) {
+      case 'Emergency Stop': button.disabled = !state || state.state === 'stopped'; break;
+      case 'Simulate Hardware Error': button.disabled = !ready; break;
+      case 'Initialize': button.disabled = busy || state?.state !== 'uninitialized'; break;
+      case 'Reset': button.disabled = busy || !state; break;
+      default: button.disabled = busy || !ready;
+    }
+  }
+  amount.disabled = busy || !ready;
+  station.disabled = well.disabled = busy || !ready;
+  byId('load').disabled = busy || !ready || state.plate_location==='deck';
+  byId('unload').disabled = busy || !ready || state.plate_location==='plate station';
+  const empty = ready && !state.has_tip && !state.drawn && state.plate_location==='plate station';
+  byId('demo').disabled = busy || (!empty && state?.state!=='uninitialized');
+  byId('all').disabled = amount.disabled || !state.volume_ul;
+}
+
+function record(label, detail, tone='') {
+  const row = document.createElement('div');
+  row.className = 'entry';
+  row.dataset.tone = tone;
+  for (const [tag, value] of [['time',new Date().toLocaleTimeString('en-GB')],['b',label],['span',detail]]) {
+    const cell = document.createElement(tag);
+    cell.textContent = value;
+    row.append(cell);
+  }
+  byId('empty').hidden = true;
+  const history = byId('history');
+  history.prepend(row);
+  history.scrollTop = 0;
+  if (history.children.length > 100) history.lastChild.remove();
+}
+
+function render(before, after, progress) {
+  const total = Math.max(after.capacity,after.drawn,after.delivered);
+  pose = drawScene(before,after,progress,total);
+}
+
+async function request(data) {
+  const response = data ? await fetch('/command', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
+  }) : await fetch('/state');
+  if (!response.ok && response.status!==409) throw Error('Connection failed');
+  return response.json();
+}
+
+function disconnected() {
+  state = null;
+  byId('connection').textContent = 'Disconnected';
+  byId('connection').classList.add('offline');
+  message('Cannot reach the simulator. Start python live.py and reload this page.', 'error');
+  controls(false);
+}
+
+// A stop or fault changes the motion number, cancelling the previous animation.
+function animate(id, before, after, from, to) {
+  return new Promise(resolve => {
+    const start = performance.now();
+    function draw(now) {
+      if (motion !== id) return resolve();
+      const t = Math.min(to,from+(now-start)/1900);
+      render(before,after,t);
+      if (t < to) requestAnimationFrame(draw);
+      else resolve();
+    }
+    requestAnimationFrame(draw);
+  });
+}
+
+async function run(command, destination) {
+  const manual = command==='Move Arm';
+  const transfer = command==='Aspirate' || command==='Dispense';
+  const volume = transfer ? amount.valueAsNumber : undefined;
+  if (transfer && !Number.isSafeInteger(volume)) {
+    message('Enter a whole number of microlitres.', 'error');
+    amount.focus();
+    return;
+  }
+  const id = ++motion;
+  const before = state;
+  const data = {command, volume, version:before.version, station:destination, well:well.value};
+  let label = command;
+  if (destination) label += ' → '+destination;
+  if (transfer) label += ' '+volume+' µL';
+  if (command==='Dispense') label += ' → '+well.value;
+  const moving = movingCommands.includes(command);
+  const interrupt = command==='Emergency Stop' || command==='Simulate Hardware Error';
+  controls(true);
+  message(label+'…', 'busy');
+  try {
+    let result;
+    if (moving) {
+      result = await request({...data, preview:true});
+      if (id!==motion) return;
+      if (!result.error) {
+        const target = {...before, ...result.planned, command, error:''};
+        await animate(id, before, target, 0, .54);
+      }
+    }
+    if (id!==motion) return;
+    if (!result?.error) result = await request(data);
+    if (id!==motion) return;
+    state = result;
+    if (interrupt && !state.error) state.frozen = pose;
+    // Record the committed result even if the return motion is interrupted.
+    const detail = state.error || state.state+' · plate at '+state.plate_location+' · '+state.volume_ul+' µL in tip';
+    record(label,detail,state.error ? 'error' : '');
+    if (moving && !manual && !state.error) {
+      await animate(id,before,{...state,command},.54,1);
+      if (id!==motion) return;
+    } else {
+      render(state,state,1);
+    }
+    if (state.error) message(state.error,'error');
+    else if (interrupt) message(label+' · Reset and initialize to resume.', 'error');
+    else if (command==='Reset') {
+      amount.value = 50;
+      well.value = 'A';
+      station.value = 'plate station';
+      message('Reset complete. Run the demo or initialize for manual control.');
+    }
+    else if (command==='Initialize') message('Ready. Load the plate or run the demo.');
+    else if (command==='Place Plate') message(destination==='deck' ?
+      'Plate loaded. The arm is home and the deck is clear for dispensing.' :
+      'Plate returned to the station. The well volumes are preserved.');
+    else message(label+' complete.');
+    controls(false);
+    return !state.error;
+  } catch {
+    if (id===motion) disconnected();
+  }
+}
+
+// Stop the sequence immediately if a command is rejected or interrupted.
+async function movePlate(destination) {
+  if (state.plate_location!=='gripper' && !await run('Pick Up Plate')) return false;
+  return run('Place Plate',destination);
+}
+
+byId('load').onclick = () => movePlate('deck');
+byId('unload').onclick = () => movePlate('plate station');
+byId('demo').onclick = async () => {
+  if (state.state==='uninitialized' && !await run('Initialize')) return;
+  if (!await movePlate('deck')) return;
+  if (!await run('Pick Up Tip')) return;
+  amount.value = 80;
+  if (!await run('Aspirate')) return;
+  amount.value = 40;
+  for (const target of ['A','B']) {
+    well.value = target;
+    if (!await run('Dispense')) return;
+  }
+  if (!await run('Eject Tip')) return;
+  if (!await movePlate('plate station')) return;
+  message('Demo complete. Plate returned with 40 µL each in A and B. Reset to run again.');
+};
+
+for (const button of buttons) {
+  button.onclick = () => {
+    const command = button.dataset.command;
+    run(command, command==='Move Arm' ? station.value : undefined);
+  };
+}
+byId('all').onclick = () => { amount.value = state.volume_ul; };
+byId('clear').onclick = () => {
+  byId('history').replaceChildren();
+  byId('empty').hidden = false;
+};
+controls(true);
+request().then(snapshot => {
+  state = snapshot;
+  render(state,state,1);
+  byId('connection').textContent = 'Connected';
+  if (state.state==='uninitialized') message('Run the demo or choose Initialize for manual control.');
+  else if (state.state==='ready') message('Ready for your next command.');
+  else message('Reset and initialize to resume.', 'error');
+  controls(false);
+}).catch(disconnected);
+</script>
+</body>
+</html>
